@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Job Estimator</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #181b22;
+    --panel-2: #1f232c;
+    --border: #2a2f3a;
+    --text: #e7eaf0;
+    --muted: #8b93a3;
+    --accent: #4f9cff;
+    --accent-2: #2f7de0;
+    --danger: #ff5c6c;
+    --good: #43d08a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    padding: 16px 14px 60px;
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 12px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 5px; }
+  input {
+    width: 100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 11px 12px;
+    font-size: 15px;
+    outline: none;
+    transition: border-color .15s;
+  }
+  input:focus { border-color: var(--accent); }
+  input::placeholder { color: #5b6472; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .field { margin-bottom: 12px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .item {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .item .item-name { margin-bottom: 10px; }
+  .item .item-foot { display: flex; align-items: flex-end; gap: 10px; }
+  .item .item-foot > div:first-child, .item .item-foot > div:nth-child(2) { flex: 1; }
+  .line-total { min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+  .line-total .lt-label { font-size: 11px; color: var(--muted); }
+  .line-total .lt-val { font-size: 15px; font-weight: 600; }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+  }
+  .btn-add {
+    width: 100%;
+    background: var(--accent-2);
+    color: #fff;
+    padding: 12px;
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .btn-add:active { background: var(--accent); }
+  .btn-del {
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--border);
+    padding: 11px 12px;
+    font-size: 14px;
+    flex: 0 0 auto;
+  }
+  .btn-del:active { background: rgba(255,92,108,.12); }
+  .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 8px 0 14px; }
+
+  .totals .line { display: flex; justify-content: space-between; padding: 7px 0; font-variant-numeric: tabular-nums; }
+  .totals .line span:first-child { color: var(--muted); }
+  .totals .grand {
+    border-top: 1px solid var(--border);
+    margin-top: 6px;
+    padding-top: 12px;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .totals .grand span:last-child { color: var(--good); }
+
+  .toolbar { display: flex; gap: 10px; margin-top: 4px; }
+  .btn-ghost {
+    flex: 1;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: 11px;
+    font-size: 14px;
+  }
+  .btn-ghost:active { border-color: var(--accent); }
+  .btn-ghost.danger { color: var(--danger); }
+</style>
+</head>
+<body>
+  <h1>Job Estimator</h1>
+  <div class="sub">Everything saves automatically in this browser.</div>
+
+  <div class="card">
+    <h2>Line Items</h2>
+    <div id="items"></div>
+    <div id="empty" class="empty">No line items yet.</div>
+    <button class="btn-add" id="addItem">+ Add line item</button>
+  </div>
+
+  <div class="card">
+    <h2>Labor</h2>
+    <div class="row">
+      <div class="field">
+        <label>Hours</label>
+        <input id="laborHours" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Hourly rate</label>
+        <input id="laborRate" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00">
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Adjustments</h2>
+    <div class="row">
+      <div class="field">
+        <label>Markup %</label>
+        <input id="markup" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+      </div>
+      <div class="field">
+        <label>Tax %</label>
+        <input id="tax" type="number" min="0" step="any" inputmode="decimal" placeholder="0">
+      </div>
+    </div>
+    <div class="field" style="margin-top:12px">
+      <label>Deposit %</label>
+      <input id="deposit" type="number" min="0" max="100" step="any" inputmode="decimal" placeholder="0">
+    </div>
+  </div>
+
+  <div class="card totals">
+    <h2>Totals</h2>
+    <div class="line"><span>Materials</span><span id="tMaterials">$0.00</span></div>
+    <div class="line"><span>Labor</span><span id="tLabor">$0.00</span></div>
+    <div class="line"><span>Subtotal</span><span id="tSubtotal">$0.00</span></div>
+    <div class="line"><span>Markup</span><span id="tMarkup">$0.00</span></div>
+    <div class="line"><span>Tax</span><span id="tTax">$0.00</span></div>
+    <div class="line grand"><span>Total</span><span id="tGrand">$0.00</span></div>
+    <div class="line" id="depositRow"><span id="depositLabel">Deposit</span><span id="tDeposit">$0.00</span></div>
+    <div class="line" id="balanceRow"><span>Balance due</span><span id="tBalance">$0.00</span></div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn-ghost danger" id="resetAll">Reset all</button>
+  </div>
+
+<script>
+(function () {
+  "use strict";
+
+  var KEY = "jobEstimator.v1";
+  var state = {
+    items: [],
+    laborHours: "",
+    laborRate: "",
+    markup: "",
+    tax: "",
+    deposit: ""
+  };
+
+  var itemsEl = document.getElementById("items");
+  var emptyEl = document.getElementById("empty");
+
+  function num(v) {
+    var n = parseFloat(v);
+    return isFinite(n) ? n : 0;
+  }
+  function money(n) {
+    return "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+  function uid() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      if (data && typeof data === "object") {
+        state.items = Array.isArray(data.items) ? data.items : [];
+        state.laborHours = data.laborHours || "";
+        state.laborRate = data.laborRate || "";
+        state.markup = data.markup || "";
+        state.tax = data.tax || "";
+        state.deposit = data.deposit || "";
+      }
+    } catch (e) {}
+  }
+
+  function addItem(item) {
+    state.items.push(item || { id: uid(), name: "", qty: "", price: "" });
+  }
+
+  function renderItems() {
+    itemsEl.innerHTML = "";
+    emptyEl.style.display = state.items.length ? "none" : "block";
+
+    state.items.forEach(function (it) {
+      var row = document.createElement("div");
+      row.className = "item";
+      row.dataset.id = it.id;
+
+      var lineTotal = num(it.qty) * num(it.price);
+
+      row.innerHTML =
+        '<div class="item-name">' +
+          '<label>Item</label>' +
+          '<input data-f="name" type="text" placeholder="e.g. Lumber">' +
+        '</div>' +
+        '<div class="item-foot">' +
+          '<div>' +
+            '<label>Qty</label>' +
+            '<input data-f="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="0">' +
+          '</div>' +
+          '<div>' +
+            '<label>Price</label>' +
+            '<input data-f="price" type="number" min="0" step="any" inputmode="decimal" placeholder="0.00">' +
+          '</div>' +
+          '<div class="line-total">' +
+            '<div class="lt-label">Total</div>' +
+            '<div class="lt-val">' + money(lineTotal) + '</div>' +
+          '</div>' +
+          '<button class="btn-del" title="Remove">&times;</button>' +
+        '</div>';
+
+      row.querySelector('[data-f="name"]').value = it.name;
+      row.querySelector('[data-f="qty"]').value = it.qty;
+      row.querySelector('[data-f="price"]').value = it.price;
+
+      itemsEl.appendChild(row);
+    });
+  }
+
+  function recalc() {
+    var materials = 0;
+    state.items.forEach(function (it) {
+      materials += num(it.qty) * num(it.price);
+    });
+    var labor = num(state.laborHours) * num(state.laborRate);
+    var subtotal = materials + labor;
+    var markupAmt = subtotal * (num(state.markup) / 100);
+    var taxed = subtotal + markupAmt;
+    var taxAmt = taxed * (num(state.tax) / 100);
+    var grand = taxed + taxAmt;
+
+    document.getElementById("tMaterials").textContent = money(materials);
+    document.getElementById("tLabor").textContent = money(labor);
+    document.getElementById("tSubtotal").textContent = money(subtotal);
+    document.getElementById("tMarkup").textContent = money(markupAmt);
+    document.getElementById("tTax").textContent = money(taxAmt);
+    document.getElementById("tGrand").textContent = money(grand);
+
+    // Deposit: clamp the percentage to 0–100 so the balance can't go negative
+    // or exceed the total, then split the grand total into deposit + balance.
+    var depPct = Math.max(0, Math.min(100, num(state.deposit)));
+    var depositAmt = grand * (depPct / 100);
+    var balance = grand - depositAmt;
+
+    document.getElementById("depositLabel").textContent =
+      num(state.deposit) > 0 ? "Deposit (" + depPct + "%)" : "Deposit";
+    document.getElementById("tDeposit").textContent = money(depositAmt);
+    document.getElementById("tBalance").textContent = money(balance);
+  }
+
+  // Update only the visible line total for an item, without re-rendering inputs.
+  function updateLineTotal(row, it) {
+    var el = row.querySelector(".lt-val");
+    if (el) el.textContent = money(num(it.qty) * num(it.price));
+  }
+
+  // Item field edits (event delegation — survives re-renders).
+  itemsEl.addEventListener("input", function (e) {
+    var row = e.target.closest(".item");
+    if (!row) return;
+    var it = state.items.filter(function (x) { return x.id === row.dataset.id; })[0];
+    if (!it) return;
+    var f = e.target.getAttribute("data-f");
+    if (!f) return;
+    it[f] = e.target.value;
+    if (f === "qty" || f === "price") updateLineTotal(row, it);
+    recalc();
+    save();
+  });
+
+  itemsEl.addEventListener("click", function (e) {
+    if (!e.target.classList.contains("btn-del")) return;
+    var row = e.target.closest(".item");
+    if (!row) return;
+    state.items = state.items.filter(function (x) { return x.id !== row.dataset.id; });
+    renderItems();
+    recalc();
+    save();
+  });
+
+  document.getElementById("addItem").addEventListener("click", function () {
+    addItem();
+    renderItems();
+    recalc();
+    save();
+    var inputs = itemsEl.querySelectorAll('.item:last-child [data-f="name"]');
+    if (inputs.length) inputs[0].focus();
+  });
+
+  // Top-level numeric fields.
+  [["laborHours", "laborHours"], ["laborRate", "laborRate"], ["markup", "markup"], ["tax", "tax"], ["deposit", "deposit"]]
+    .forEach(function (pair) {
+      var el = document.getElementById(pair[0]);
+      el.addEventListener("input", function () {
+        state[pair[1]] = el.value;
+        recalc();
+        save();
+      });
+    });
+
+  document.getElementById("resetAll").addEventListener("click", function () {
+    if (!confirm("Clear all line items and values?")) return;
+    state = { items: [], laborHours: "", laborRate: "", markup: "", tax: "", deposit: "" };
+    syncTopFields();
+    renderItems();
+    recalc();
+    save();
+  });
+
+  function syncTopFields() {
+    document.getElementById("laborHours").value = state.laborHours;
+    document.getElementById("laborRate").value = state.laborRate;
+    document.getElementById("markup").value = state.markup;
+    document.getElementById("tax").value = state.tax;
+    document.getElementById("deposit").value = state.deposit;
+  }
+
+  // Init
+  load();
+  if (!state.items.length) addItem();
+  syncTopFields();
+  renderItems();
+  recalc();
+})();
+</script>
+</body>
+</html>
